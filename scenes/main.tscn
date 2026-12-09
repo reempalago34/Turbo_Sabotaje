@@ -4,13 +4,13 @@
 
 [sub_resource type="PhysicalSkyMaterial" id="SkyMat"]
 rayleigh_coefficient = 2.0
-rayleigh_color = Color(0.28, 0.45, 0.62, 1)
+rayleigh_color = Color(0.2, 0.44, 0.9, 1)
 mie_coefficient = 0.004
 mie_eccentricity = 0.8
-mie_color = Color(0.62, 0.75, 0.62, 1)
+mie_color = Color(0.9, 0.92, 0.96, 1)
 turbidity = 6.0
 sun_disk_scale = 1.0
-ground_color = Color(0.12, 0.16, 0.08, 1)
+ground_color = Color(0.14, 0.22, 0.09, 1)
 energy_multiplier = 1.0
 
 [sub_resource type="Sky" id="SkyRes"]
@@ -20,11 +20,11 @@ sky_material = SubResource("SkyMat")
 background_mode = 2
 sky = SubResource("SkyRes")
 ambient_light_source = 2
-ambient_light_color = Color(0.58, 0.68, 0.6, 1)
-ambient_light_energy = 0.85
-tonemap_mode = 2
-tonemap_exposure = 0.84
-tonemap_white = 4.0
+ambient_light_color = Color(0.62, 0.76, 1, 1)
+ambient_light_energy = 1
+tonemap_mode = 3
+tonemap_exposure = 1.05
+tonemap_white = 1.0
 ssao_enabled = false
 glow_enabled = true
 glow_intensity = 0.55
@@ -33,10 +33,16 @@ glow_hdr_threshold = 1.15
 glow_hdr_scale = 1.1
 fog_enabled = true
 fog_mode = 0
-fog_density = 0.004
-fog_light_color = Color(0.6, 0.74, 0.63, 1)
+fog_density = 0.0016
+fog_light_color = Color(0.76, 0.86, 1, 1)
 fog_light_energy = 1.0
-fog_sky_affect = 0.35
+fog_sky_affect = 0.25
+; Punch the whole frame back up: the filmic curve plus a grey-green ambient
+; had drained the saturation out of every surface.
+adjustment_enabled = true
+adjustment_saturation = 1.28
+adjustment_contrast = 1.06
+adjustment_brightness = 1.0
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -46,7 +52,7 @@ environment = SubResource("EnvRes")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-48, -35, 0)
-light_energy = 0.98
+light_energy = 1.15
 shadow_enabled = true
 shadow_blur = 1.0
 directional_shadow_mode = 0
