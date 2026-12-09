@@ -1,0 +1,92 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/main_controller.gd" id="1_main"]
+
+[sub_resource type="PhysicalSkyMaterial" id="SkyMat"]
+rayleigh_coefficient = 2.0
+rayleigh_color = Color(0.28, 0.45, 0.62, 1)
+mie_coefficient = 0.004
+mie_eccentricity = 0.8
+mie_color = Color(0.62, 0.75, 0.62, 1)
+turbidity = 6.0
+sun_disk_scale = 1.0
+ground_color = Color(0.12, 0.16, 0.08, 1)
+energy_multiplier = 1.0
+
+[sub_resource type="Sky" id="SkyRes"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="EnvRes"]
+background_mode = 2
+sky = SubResource("SkyRes")
+ambient_light_source = 2
+ambient_light_color = Color(0.58, 0.68, 0.6, 1)
+ambient_light_energy = 0.85
+tonemap_mode = 2
+tonemap_exposure = 0.84
+tonemap_white = 4.0
+ssao_enabled = false
+glow_enabled = true
+glow_intensity = 0.55
+glow_bloom = 0.18
+glow_hdr_threshold = 1.15
+glow_hdr_scale = 1.1
+fog_enabled = true
+fog_mode = 0
+fog_density = 0.004
+fog_light_color = Color(0.6, 0.74, 0.63, 1)
+fog_light_energy = 1.0
+fog_sky_affect = 0.35
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("EnvRes")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -35, 0)
+light_energy = 0.98
+shadow_enabled = true
+shadow_blur = 1.0
+directional_shadow_mode = 0
+directional_shadow_max_distance = 90.0
+directional_shadow_split_1 = 1.0
+directional_shadow_fade_start = 1.0
+
+[node name="GarageStage" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 3.4, 9)
+near = 0.15
+far = 400.0
+fov = 60.0
+
+[node name="TrackContainer" type="Node3D" parent="."]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="GarageUI" type="Control" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RaceHUD" type="Control" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ResultsModal" type="Control" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2

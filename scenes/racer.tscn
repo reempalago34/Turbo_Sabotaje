@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/racer_controller.gd" id="1_rc"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_car"]
+size = Vector3(2, 1.1, 4.4)
+
+[node name="Racer" type="CharacterBody3D"]
+script = ExtResource("1_rc")
+collision_layer = 2
+collision_mask = 3
+floor_snap_length = 0.5
+floor_max_angle = 0.785398
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.85, 0)
+shape = SubResource("BoxShape3D_car")
+
+[node name="MeshAnchor" type="Node3D" parent="."]
+position = Vector3(0, 0.3, 0)
+
+[node name="FrontMarker" type="Marker3D" parent="."]
+position = Vector3(0, 0.6, -2.4)
+
+[node name="RearMarker" type="Marker3D" parent="."]
+position = Vector3(0, 0.4, 2.6)
