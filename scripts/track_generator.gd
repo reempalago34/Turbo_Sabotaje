@@ -436,16 +436,24 @@ static func _spring_trees(rng: RandomNumberGenerator, curve: Curve3D,
 	if tree_mesh == null:
 		push_error("Spring cherry tree asset has no mesh")
 		return MultiMeshInstance3D.new()
+	tree_mesh = tree_mesh.duplicate()
+	# GLB vertex colors are reliable for the blossom variation, but Godot's
+	# imported bark surface can render almost white in the track lighting.
+	# Give bark its own warm brown material and keep vertex colors on the petals.
+	if tree_mesh.get_surface_count() >= 2:
+		var bark_material := StandardMaterial3D.new()
+		bark_material.albedo_color = Color(0.31, 0.13, 0.075)
+		bark_material.roughness = 0.9
+		tree_mesh.surface_set_material(0, bark_material)
+		var petal_material := StandardMaterial3D.new()
+		petal_material.vertex_color_use_as_albedo = true
+		petal_material.albedo_color = Color.WHITE
+		petal_material.roughness = 0.86
+		tree_mesh.surface_set_material(1, petal_material)
 
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = tree_mesh
-	# Imported blossoms use COLOR_0 for both the brown bark and pink petals.
-	# Apply those vertex colors as albedo after combining the GLB into a MultiMesh.
-	var vertex_color_material := StandardMaterial3D.new()
-	vertex_color_material.vertex_color_use_as_albedo = true
-	vertex_color_material.albedo_color = Color.WHITE
-	vertex_color_material.roughness = 0.88
 	var transforms: Array[Transform3D] = []
 	var positions: Array[Vector2] = []
 	var attempts := 0
@@ -482,7 +490,6 @@ static func _spring_trees(rng: RandomNumberGenerator, curve: Curve3D,
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Spring Cherry Trees"
 	mmi.multimesh = mm
-	mmi.material_override = vertex_color_material
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mmi
 
