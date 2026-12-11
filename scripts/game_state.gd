@@ -1,12 +1,13 @@
 extends Node
 ## Autoload singleton: global race configuration and input bootstrap.
 
-const MAP_NAMES: Array[String] = ["Esmeralda", "Desierto", "Neón Cyber", "Glaciar", "Aleatorio"]
+const MAP_NAMES: Array[String] = ["Esmeralda", "Desierto", "Neón Cyber", "Glaciar", "Primavera", "Aleatorio"]
 const MAP_COLORS: Array[Color] = [
 	Color(0.13, 0.36, 0.18),
 	Color(0.72, 0.58, 0.34),
 	Color(0.09, 0.07, 0.16),
 	Color(0.82, 0.90, 0.96),
+	Color(0.30, 0.52, 0.30),
 	Color(0.24, 0.26, 0.30),
 ]
 const DIFFICULTY_NAMES: Array[String] = ["Fácil", "Normal", "Difícil"]

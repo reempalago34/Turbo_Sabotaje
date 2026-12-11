@@ -13,12 +13,14 @@ const TERRAIN_STEP: float = 8.0
 const FLATTEN: float = 18.0 # metres kept flat around the spline
 const APRON: float = -0.30 # flat ground level (road lip)
 const PROP_COUNT: int = 210
+const SPRING_TREE_COUNT: int = 64
+const SPRING_TREE_SCENE: PackedScene = preload("res://models/cherry_tree_spring.glb")
 
 static func build(map_idx: int, seed_v: int = 0) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v
-	var idx := clampi(map_idx, 0, 4)
-	var pts: Array[Vector3] = _random_points(rng) if idx == 4 else _preset_points(idx)
+	var idx := clampi(map_idx, 0, 5)
+	var pts: Array[Vector3] = _random_points(rng) if idx == 5 else _preset_points(idx)
 
 	var curve := Curve3D.new()
 	var loop: Array[Vector3] = pts.duplicate()
@@ -385,7 +387,9 @@ static func _biome_color(x: float, y: float, z: float, base: Color,
 # --- biome props (200+ instances, 1 draw call) -------------------------
 static func _props(rng: RandomNumberGenerator, curve: Curve3D,
 		idx: int, grid: PackedFloat32Array) -> MultiMeshInstance3D:
-	var biome: int = rng.randi_range(0, 3) if idx == 4 else clampi(idx, 0, 3)
+	if idx == 4:
+		return _spring_trees(rng, curve, grid)
+	var biome: int = rng.randi_range(0, 3) if idx == 5 else clampi(idx, 0, 3)
 	var mesh := _prop_mesh(biome)
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
@@ -423,6 +427,66 @@ static func _props(rng: RandomNumberGenerator, curve: Curve3D,
 	mmi.name = "Props"
 	mmi.multimesh = mm
 	return mmi
+
+static func _spring_trees(rng: RandomNumberGenerator, curve: Curve3D,
+		grid: PackedFloat32Array) -> MultiMeshInstance3D:
+	var template: Node = SPRING_TREE_SCENE.instantiate()
+	var tree_mesh: Mesh = _find_tree_mesh(template)
+	template.free()
+	if tree_mesh == null:
+		push_error("Spring cherry tree asset has no mesh")
+		return MultiMeshInstance3D.new()
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = tree_mesh
+	var transforms: Array[Transform3D] = []
+	var positions: Array[Vector2] = []
+	var attempts := 0
+	var length := curve.get_baked_length()
+	while transforms.size() < SPRING_TREE_COUNT and attempts < SPRING_TREE_COUNT * 20:
+		attempts += 1
+		var offset := rng.randf_range(0.0, length)
+		var road_point := curve.sample_baked(offset, true)
+		var tangent := _tangent(curve, offset)
+		var side := tangent.cross(Vector3.UP).normalized()
+		if rng.randf() < 0.5:
+			side = -side
+		var point := road_point + side * rng.randf_range(21.0, 36.0)
+		var closest := curve.get_closest_point(point)
+		if Vector2(point.x - closest.x, point.z - closest.z).length() < 20.0:
+			continue
+		var too_close := false
+		for other in positions:
+			if other.distance_to(Vector2(point.x, point.z)) < 12.0:
+				too_close = true
+				break
+		if too_close:
+			continue
+		positions.append(Vector2(point.x, point.z))
+		var scale := rng.randf_range(2.4, 3.0)
+		var basis := Basis.from_euler(Vector3(0.0, rng.randf() * TAU, 0.0))
+		basis = basis.scaled(Vector3(scale, scale * rng.randf_range(0.92, 1.08), scale))
+		var ground_y := _grid_sample(grid, point.x, point.z)
+		transforms.append(Transform3D(basis, Vector3(point.x, ground_y, point.z)))
+
+	mm.instance_count = transforms.size()
+	for i in transforms.size():
+		mm.set_instance_transform(i, transforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Spring Cherry Trees"
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mmi
+
+static func _find_tree_mesh(node: Node) -> Mesh:
+	if node is MeshInstance3D and node.mesh != null:
+		return node.mesh
+	for child in node.get_children():
+		var mesh := _find_tree_mesh(child)
+		if mesh != null:
+			return mesh
+	return null
 
 static func _prop_mesh(biome: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -569,6 +633,7 @@ static func _accent(idx: int) -> Color:
 		1: return Color(1.0, 0.72, 0.25)
 		2: return Color(0.1, 0.95, 1.0)
 		3: return Color(0.55, 0.8, 1.0)
+		4: return Color(1.0, 0.48, 0.68)
 		_: return Color(0.95, 0.4, 0.95)
 
 # --- presets -----------------------------------------------------------
@@ -581,8 +646,10 @@ static func _preset_points(idx: int) -> Array[Vector3]:
 			[235, 86], [275, 130], [315, 80], [350, 124]],
 		[[0, 120], [30, 136], [60, 108], [90, 140], [120, 104], [150, 130],
 			[180, 116], [210, 140], [240, 100], [270, 136], [300, 110], [330, 145]],
+		[[0, 110], [35, 135], [75, 102], [110, 128], [145, 96], [180, 130],
+			[215, 105], [250, 138], [285, 98], [320, 126], [345, 108]],
 	]
-	var chosen: Array = presets[clampi(idx, 0, 3)]
+	var chosen: Array = presets[clampi(idx, 0, 4)]
 	var out: Array[Vector3] = []
 	for pair in chosen:
 		var a: float = deg_to_rad(float(pair[0]))

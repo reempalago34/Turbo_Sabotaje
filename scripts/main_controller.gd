@@ -15,26 +15,26 @@ const STAT_MAX: Array[float] = [70.0, 45.0, 3.5, 1.0]
 # biome atmosphere (rayleigh / mie / fog / ambient / sun) per map
 const BIOME_RAYLEIGH: Array[Color] = [
 	Color(0.28, 0.45, 0.62), Color(0.42, 0.42, 0.58), Color(0.35, 0.22, 0.62),
-	Color(0.35, 0.5, 0.75), Color(0.3, 0.4, 0.65),
+	Color(0.35, 0.5, 0.75), Color(0.56, 0.42, 0.58), Color(0.3, 0.4, 0.65),
 ]
 const BIOME_MIE: Array[Color] = [
 	Color(0.62, 0.75, 0.62), Color(0.88, 0.72, 0.48), Color(0.85, 0.35, 0.9),
-	Color(0.8, 0.88, 1.0), Color(0.7, 0.7, 0.78),
+	Color(0.8, 0.88, 1.0), Color(0.96, 0.68, 0.78), Color(0.7, 0.7, 0.78),
 ]
-const BIOME_MIE_COEFF: Array[float] = [0.004, 0.012, 0.01, 0.006, 0.007]
-const BIOME_TURBIDITY: Array[float] = [6.0, 22.0, 14.0, 3.0, 10.0]
+const BIOME_MIE_COEFF: Array[float] = [0.004, 0.012, 0.01, 0.006, 0.005, 0.007]
+const BIOME_TURBIDITY: Array[float] = [6.0, 22.0, 14.0, 3.0, 7.0, 10.0]
 const BIOME_FOG: Array[Color] = [
 	Color(0.6, 0.74, 0.63), Color(0.85, 0.72, 0.52), Color(0.22, 0.12, 0.38),
-	Color(0.88, 0.93, 0.99), Color(0.55, 0.6, 0.68),
+	Color(0.88, 0.93, 0.99), Color(0.88, 0.72, 0.78), Color(0.55, 0.6, 0.68),
 ]
-const BIOME_FOG_DENSITY: Array[float] = [0.004, 0.0045, 0.006, 0.005, 0.004]
+const BIOME_FOG_DENSITY: Array[float] = [0.004, 0.0045, 0.006, 0.005, 0.0035, 0.004]
 const BIOME_AMBIENT: Array[Color] = [
 	Color(0.58, 0.68, 0.6), Color(0.64, 0.57, 0.46), Color(0.45, 0.4, 0.7),
-	Color(0.78, 0.85, 0.95), Color(0.6, 0.64, 0.72),
+	Color(0.78, 0.85, 0.95), Color(0.72, 0.62, 0.68), Color(0.6, 0.64, 0.72),
 ]
 const BIOME_SUN: Array[Color] = [
 	Color(1.0, 0.98, 0.92), Color(0.92, 0.84, 0.69), Color(0.8, 0.7, 1.0),
-	Color(0.95, 0.98, 1.0), Color(1.0, 0.97, 0.92),
+	Color(0.95, 0.98, 1.0), Color(1.0, 0.88, 0.82), Color(1.0, 0.97, 0.92),
 ]
 
 @onready var garage_ui: Control = $UI/GarageUI
@@ -419,13 +419,14 @@ func _build_garage_ui() -> void:
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_stretch_ratio = 1.0
-	right.add_theme_constant_override("separation", 10)
+	# Keep the extra spring track choice inside the garage's fixed-height panel.
+	right.add_theme_constant_override("separation", 8)
 	cols.add_child(right)
 
 	right.add_child(_mk_label("PISTAS", 24, Color(1.0, 0.85, 0.3)))
 	var bg_maps := ButtonGroup.new()
 	for i in GameState.MAP_NAMES.size():
-		var b := _mk_button(GameState.MAP_NAMES[i], 300, 44, 17)
+		var b := _mk_button(GameState.MAP_NAMES[i], 300, 38, 17)
 		b.toggle_mode = true
 		b.button_group = bg_maps
 		b.pressed.connect(_on_map_pressed.bind(i))
