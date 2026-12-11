@@ -698,9 +698,9 @@ func _update_track_preview() -> void:
 	track_preview.lane_color = GameState.MAP_COLORS[GameState.selected_map_idx].lightened(0.55)
 	track_preview.queue_redraw()
 	if track_note != null and GameState.selected_map_idx == 5:
-		track_note.text = "La pista aleatoria cambia su trazado en cada carrera; aquí ves una muestra."
+		track_note.text = "≈ 1,4 km · ~30 s por vuelta. La pista aleatoria cambia su trazado en cada carrera."
 	elif track_note != null:
-		track_note.text = "Circuito cerrado · salida marcada en verde · selecciona pistas para comparar su trazado."
+		track_note.text = "≈ 1,4 km · ~30 s por vuelta · salida marcada en verde."
 
 func _on_car_pressed(idx: int) -> void:
 	if phase != Phase.GARAGE:

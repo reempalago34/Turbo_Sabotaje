@@ -1,6 +1,6 @@
 class_name TrackGenerator
 extends RefCounted
-## Path3D + CSGPolygon3D track builder: 4 presets + random radial generator.
+## Path3D + CSGPolygon3D track builder: five long presets + random radial generator.
 ## Adds a displaced FastNoiseLite relief terrain (600x600 m, flattened within
 ## 18 m of the spline), MultiMesh biome props, a dashed yellow centre line and
 ## alternating curbs - each of those costs a single draw call.
@@ -15,6 +15,12 @@ const APRON: float = -0.30 # flat ground level (road lip)
 const PROP_COUNT: int = 210
 const SPRING_TREE_COUNT: int = 64
 const SPRING_TREE_SCENE: PackedScene = preload("res://models/cherry_tree_spring.glb")
+const PRESET_RADIUS_SCALE: float = 1.55
+const PRESET_CHICANE_DEPTH: float = 14.0
+const RANDOM_TRACK_MIN_POINTS: int = 14
+const RANDOM_TRACK_MAX_POINTS: int = 16
+## 1.4 km is about 30 s at the roster's average cruise speed (~46 m/s).
+const TARGET_LAP_LENGTH: float = 1400.0
 
 static func build(map_idx: int, seed_v: int = 0) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
@@ -29,6 +35,7 @@ static func build(map_idx: int, seed_v: int = 0) -> Dictionary:
 		curve.add_point(p)
 	_smooth_handles(curve, pts, curve.get_point_count())
 	curve.bake_interval = 2.0
+	_resize_curve_to_target_length(curve, pts)
 
 	var root := Node3D.new()
 	root.name = "Track"
@@ -631,6 +638,25 @@ static func _smooth_handles(curve: Curve3D, pts: Array[Vector3], count: int) -> 
 		curve.set_point_in(i, -h)
 		curve.set_point_out(i, h)
 
+static func _resize_curve_to_target_length(curve: Curve3D, pts: Array[Vector3]) -> void:
+	if pts.is_empty():
+		return
+	var current_length: float = curve.get_baked_length()
+	if current_length <= 0.0:
+		return
+	var scale_factor: float = TARGET_LAP_LENGTH / current_length
+	if absf(scale_factor - 1.0) < 0.005:
+		return
+	var scaled_points: Array[Vector3] = []
+	for point in pts:
+		scaled_points.append(point * scale_factor)
+	var loop: Array[Vector3] = scaled_points.duplicate()
+	loop.append(scaled_points[0])
+	curve.clear_points()
+	for point in loop:
+		curve.add_point(point)
+	_smooth_handles(curve, scaled_points, curve.get_point_count())
+
 static func _tangent(curve: Curve3D, off: float) -> Vector3:
 	var L: float = curve.get_baked_length()
 	var a: Vector3 = curve.sample_baked(fposmod(off - 1.0, L), true)
@@ -665,18 +691,29 @@ static func _preset_points(idx: int) -> Array[Vector3]:
 	]
 	var chosen: Array = presets[clampi(idx, 0, 4)]
 	var out: Array[Vector3] = []
-	for pair in chosen:
-		var a: float = deg_to_rad(float(pair[0]))
-		var r: float = float(pair[1])
-		out.append(Vector3(cos(a) * r, 0.0, sin(a) * r))
+	for i in chosen.size():
+		var pair: Array = chosen[i]
+		var next_pair: Array = chosen[(i + 1) % chosen.size()]
+		var angle_a: float = float(pair[0])
+		var angle_b: float = float(next_pair[0])
+		if i == chosen.size() - 1:
+			angle_b += 360.0
+		var angle_mid: float = deg_to_rad((angle_a + angle_b) * 0.5)
+		var radius: float = float(pair[1]) * PRESET_RADIUS_SCALE
+		var next_radius: float = float(next_pair[1]) * PRESET_RADIUS_SCALE
+		var chicane: float = PRESET_CHICANE_DEPTH if (i + idx) % 2 == 0 else -PRESET_CHICANE_DEPTH
+		var radius_mid: float = (radius + next_radius) * 0.5 + chicane
+		var angle: float = deg_to_rad(angle_a)
+		out.append(Vector3(cos(angle) * radius, 0.0, sin(angle) * radius))
+		out.append(Vector3(cos(angle_mid) * radius_mid, 0.0, sin(angle_mid) * radius_mid))
 	return out
 
 static func _random_points(rng: RandomNumberGenerator) -> Array[Vector3]:
-	var n: int = rng.randi_range(8, 12)
-	var base: float = rng.randf_range(95.0, 135.0)
+	var n: int = rng.randi_range(RANDOM_TRACK_MIN_POINTS, RANDOM_TRACK_MAX_POINTS)
+	var base: float = rng.randf_range(170.0, 185.0)
 	var out: Array[Vector3] = []
 	for i in n:
-		var a: float = TAU * float(i) / float(n) + rng.randf_range(-0.11, 0.11)
-		var r: float = base + rng.randf_range(-32.0, 32.0)
+		var a: float = TAU * float(i) / float(n) + rng.randf_range(-0.16, 0.16)
+		var r: float = base + rng.randf_range(-26.0, 26.0)
 		out.append(Vector3(cos(a) * r, 0.0, sin(a) * r))
 	return out
