@@ -37,6 +37,34 @@ const BIOME_SUN: Array[Color] = [
 	Color(0.95, 0.98, 1.0), Color(1.0, 0.88, 0.82), Color(1.0, 0.97, 0.92),
 ]
 
+class TrackPreview extends Control:
+	var map_index: int = 0
+	var lane_color: Color = Color(1.0, 0.82, 0.25)
+
+	func _draw() -> void:
+		var rect := Rect2(Vector2(12, 12), size - Vector2(24, 24))
+		draw_rect(rect, Color(0.035, 0.055, 0.075, 0.96), true)
+		draw_rect(rect, Color(0.25, 0.68, 0.9, 0.75), false, 2.0)
+		var outlines: Array[PackedVector2Array] = [
+			PackedVector2Array([Vector2(.50,.12),Vector2(.75,.20),Vector2(.84,.40),Vector2(.72,.50),Vector2(.86,.72),Vector2(.60,.86),Vector2(.40,.74),Vector2(.16,.78),Vector2(.24,.52),Vector2(.14,.30),Vector2(.35,.20)]),
+			PackedVector2Array([Vector2(.50,.12),Vector2(.72,.16),Vector2(.80,.34),Vector2(.65,.44),Vector2(.82,.58),Vector2(.77,.78),Vector2(.54,.82),Vector2(.40,.67),Vector2(.20,.74),Vector2(.15,.55),Vector2(.31,.42),Vector2(.19,.24)]),
+			PackedVector2Array([Vector2(.52,.12),Vector2(.68,.29),Vector2(.83,.16),Vector2(.76,.40),Vector2(.88,.60),Vector2(.65,.56),Vector2(.51,.86),Vector2(.43,.60),Vector2(.15,.77),Vector2(.31,.51),Vector2(.16,.32),Vector2(.39,.39)]),
+			PackedVector2Array([Vector2(.50,.12),Vector2(.68,.20),Vector2(.52,.32),Vector2(.80,.36),Vector2(.62,.49),Vector2(.83,.60),Vector2(.59,.64),Vector2(.78,.82),Vector2(.50,.72),Vector2(.37,.88),Vector2(.39,.64),Vector2(.16,.72),Vector2(.34,.52),Vector2(.14,.41),Vector2(.40,.36),Vector2(.27,.19)]),
+			PackedVector2Array([Vector2(.50,.12),Vector2(.70,.22),Vector2(.82,.40),Vector2(.68,.51),Vector2(.82,.73),Vector2(.55,.85),Vector2(.40,.68),Vector2(.18,.77),Vector2(.26,.51),Vector2(.15,.31),Vector2(.37,.20)]),
+			PackedVector2Array([Vector2(.50,.13),Vector2(.71,.18),Vector2(.80,.35),Vector2(.70,.53),Vector2(.82,.70),Vector2(.62,.82),Vector2(.44,.71),Vector2(.22,.78),Vector2(.16,.59),Vector2(.28,.43),Vector2(.18,.25),Vector2(.40,.17)])
+		]
+		var source: PackedVector2Array = outlines[clampi(map_index, 0, outlines.size() - 1)]
+		var road := PackedVector2Array()
+		for point in source:
+			road.append(rect.position + point * rect.size)
+		road.append(road[0])
+		draw_polyline(road, Color(0.30, 0.34, 0.40), 34.0, true)
+		draw_polyline(road, Color(0.09, 0.11, 0.14), 26.0, true)
+		draw_polyline(road, lane_color, 2.0, true)
+		var start := road[0]
+		draw_circle(start, 10.0, Color(0.24, 1.0, 0.66))
+		draw_circle(start, 4.0, Color.WHITE)
+
 @onready var garage_ui: Control = $UI/GarageUI
 @onready var race_hud: Control = $UI/RaceHUD
 @onready var results_modal: Control = $UI/ResultsModal
@@ -63,6 +91,8 @@ var countdown_label: Label = null
 
 var turntable: Node3D = null
 var garage_yaw: float = 0.0
+var garage_spin_velocity: float = 0.18
+var _dragging_turntable: bool = false
 ## Fixed three-quarter FRONT view of the showcase. The camera must not reuse
 ## garage_yaw: when the turntable and the camera spin together the car never
 ## turns relative to the lens, so the player only ever saw its tail.
@@ -73,6 +103,8 @@ var speed_fill: StyleBoxFlat = null
 
 # garage UI
 var car_buttons: Array[Button] = []
+var garage_tab_buttons: Array[Button] = []
+var garage_pages: Array[Control] = []
 var map_buttons: Array[Button] = []
 var lap_buttons: Array[Button] = []
 var difficulty_buttons: Array[Button] = []
@@ -82,7 +114,19 @@ var settings_modal: Control = null
 var sens_slider: HSlider = null
 var sens_value_label: Label = null
 var stat_bars: Array[ProgressBar] = []
+var stat_value_labels: Array[Label] = []
 var car_title: Label = null
+var track_preview: TrackPreview = null
+var track_note: Label = null
+var records_box: VBoxContainer = null
+var best_lap_labels: Array[Label] = []
+var garage_spin_left: Button = null
+var garage_spin_right: Button = null
+var garage_showcase: Control = null
+var _player_lap_started_at: float = 0.0
+var _player_lap_seen: int = 1
+var _record_file := ConfigFile.new()
+const RECORD_PATH := "user://best_laps.cfg"
 
 # hud UI
 var rank_label: Label = null
@@ -99,6 +143,8 @@ var map_label: Label = null
 # --- lifecycle ---------------------------------------------------------
 func _ready() -> void:
 	rng.randomize()
+	if FileAccess.file_exists(RECORD_PATH):
+		_record_file.load(RECORD_PATH)
 	cam.current = true
 	_build_garage_ui()
 	_build_race_hud()
@@ -109,7 +155,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	match phase:
 		Phase.GARAGE:
-			garage_yaw += delta * 0.28
+			var idle_speed: float = 0.18 if garage_spin_velocity >= 0.0 else -0.18
+			var damping: float = 0.38 if absf(garage_spin_velocity) < 0.55 else 1.15
+			garage_spin_velocity = move_toward(garage_spin_velocity, idle_speed, damping * delta)
+			garage_spin_velocity = clampf(garage_spin_velocity, -6.5, 6.5)
+			garage_yaw += garage_spin_velocity * delta
 			if turntable != null and is_instance_valid(turntable):
 				turntable.rotation.y = garage_yaw
 			_garage_camera(delta)
@@ -125,6 +175,7 @@ func _process(delta: float) -> void:
 					_begin_race()
 			else:
 				race_time += delta
+				_track_player_lap_record()
 				_stamp_finish_times()
 				if go_flash > 0.0:
 					go_flash -= delta
@@ -140,11 +191,16 @@ func _process(delta: float) -> void:
 			_update_item_boxes(delta)
 			_race_camera(delta)
 
+func _input(event: InputEvent) -> void:
+	if phase != Phase.GARAGE or garage_showcase == null:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_dragging_turntable = event.pressed and garage_showcase.get_global_rect().has_point(event.position)
+	elif event is InputEventMouseMotion and _dragging_turntable:
+		garage_spin_velocity = clampf(-event.relative.x * 0.075, -6.5, 6.5)
+
 func _unhandled_input(event: InputEvent) -> void:
 	if phase == Phase.GARAGE:
-		if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-			garage_yaw -= event.relative.x * 0.012
-			return
 		if event.is_action_pressed("ui_cancel"):
 			if settings_modal != null and is_instance_valid(settings_modal):
 				settings_modal.visible = not settings_modal.visible
@@ -165,6 +221,13 @@ func _enter_garage() -> void:
 	_apply_biome(GameState.selected_map_idx)
 	_refresh_turntable()
 	_sync_selection_ui()
+	_refresh_record_labels()
+	_show_garage_page(0)
+	garage_spin_velocity = 0.18
+	_dragging_turntable = false
+
+func _spin_turntable(direction: float) -> void:
+	garage_spin_velocity = clampf(garage_spin_velocity + direction * 2.4, -6.5, 6.5)
 
 ## Biome-tinted PhysicalSkyMaterial + exponential fog + light colour.
 func _apply_biome(idx: int) -> void:
@@ -350,133 +413,294 @@ func _full_rect(c: Control) -> void:
 # --- garage UI ---------------------------------------------------------
 func _build_garage_ui() -> void:
 	var dim := ColorRect.new()
-	dim.color = Color(0.04, 0.05, 0.08, 0.45)
+	dim.color = Color(0.025, 0.035, 0.055, 0.30)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_full_rect(dim)
 	garage_ui.add_child(dim)
 
 	var margin := MarginContainer.new()
 	_full_rect(margin)
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_bottom", 20)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_bottom", 14)
 	garage_ui.add_child(margin)
 
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 36)
-	margin.add_child(cols)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 10)
+	margin.add_child(layout)
 
-	# --- left column: cars -------------------------------------------
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 12)
+	header.custom_minimum_size.y = 60
+	layout.add_child(header)
+	var title := _mk_label("TURBO SABOTAJE", 30, Color(0.35, 0.85, 1.0))
+	title.custom_minimum_size.x = 330
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(title)
+	var header_spacer := Control.new()
+	header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(header_spacer)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	header.add_child(tabs)
+	var tab_group := ButtonGroup.new()
+	var tab_names: Array[String] = ["AUTOS", "MAPAS", "RÉCORDS", "CARRERA"]
+	for i in tab_names.size():
+		var b := _mk_button(tab_names[i], 132, 46, 16)
+		b.toggle_mode = true
+		b.button_group = tab_group
+		b.pressed.connect(_on_garage_tab.bind(i))
+		tabs.add_child(b)
+		garage_tab_buttons.append(b)
+	var settings := _mk_button("⚙", 50, 46, 20)
+	settings.tooltip_text = "Ajustes"
+	settings.pressed.connect(_open_settings)
+	header.add_child(settings)
+
+	var page_stack := Control.new()
+	page_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(page_stack)
+	for i in 4:
+		var page := Control.new()
+		_full_rect(page)
+		page.visible = false
+		page_stack.add_child(page)
+		garage_pages.append(page)
+
+	_build_auto_page(garage_pages[0])
+	_build_map_page(garage_pages[1])
+	_build_records_page(garage_pages[2])
+	_build_race_page(garage_pages[3])
+
+	var footer := HBoxContainer.new()
+	footer.custom_minimum_size.y = 26
+	var controls := _mk_label("W/S acelerar/frenar · A/D girar · SHIFT derrape · ESPACIO sabotaje · R reiniciar", 13, Color(0.75, 0.82, 0.9))
+	footer.add_child(controls)
+	var foot_spacer := Control.new()
+	foot_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(foot_spacer)
+	footer.add_child(_mk_label("ESC · volver al garaje", 13, Color(0.75, 0.82, 0.9)))
+	layout.add_child(footer)
+
+func _panel_box(parent: Node, min_size: Vector2 = Vector2.ZERO) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = min_size
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.035, 0.055, 0.085, 0.90)
+	style.border_color = Color(0.22, 0.58, 0.78, 0.9)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(10)
+	style.set_content_margin_all(18)
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+	return panel
+
+func _build_auto_page(page: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	_full_rect(row)
+	page.add_child(row)
+	var left_panel := _panel_box(row, Vector2(420, 0))
 	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_stretch_ratio = 1.35
-	left.add_theme_constant_override("separation", 10)
-	cols.add_child(left)
-
-	left.add_child(_mk_label("TURBO SABOTAJE", 40, Color(0.35, 0.85, 1.0)))
-	left.add_child(_mk_label("Selecciona tu vehículo", 15, Color(0.75, 0.8, 0.88)))
-
+	left.add_theme_constant_override("separation", 9)
+	left_panel.add_child(left)
+	left.add_child(_mk_label("ELIGE TU AUTO", 18, Color(0.62, 0.9, 1.0)))
+	car_title = _mk_label("", 26, Color.WHITE)
+	left.add_child(car_title)
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	left.add_child(grid)
-
-	var bg_cars := ButtonGroup.new()
-	# Follow the catalog: a hard-coded 8 hid every model added later, which
-	# left the garage showing only the procedural cars.
-	var garage_cars: Array[CarData] = CarData.catalog()
-	for i in garage_cars.size():
-		var d: CarData = garage_cars[i]
-		var b := _mk_button(d.display_name, 148, 44, 14)
+	var car_group := ButtonGroup.new()
+	var cars: Array[CarData] = CarData.catalog()
+	for i in cars.size():
+		var b := _mk_button("%02d" % (i + 1), 64, 42, 17)
 		b.toggle_mode = true
-		b.button_group = bg_cars
+		b.button_group = car_group
+		b.tooltip_text = cars[i].display_name
 		b.pressed.connect(_on_car_pressed.bind(i))
 		grid.add_child(b)
 		car_buttons.append(b)
+	left.add_child(_mk_label("RENDIMIENTO", 16, Color(1.0, 0.83, 0.32)))
+	for i in STAT_LABELS.size():
+		var stat_row := HBoxContainer.new()
+		stat_row.add_theme_constant_override("separation", 8)
+		var stat_name := _mk_label(STAT_LABELS[i], 12, Color(0.75, 0.82, 0.9))
+		stat_name.custom_minimum_size.x = 112
+		stat_row.add_child(stat_name)
+		stat_row.add_child(_mk_bar())
+		var value := _mk_label("", 13, Color(0.52, 0.94, 0.74))
+		value.custom_minimum_size.x = 48
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		stat_row.add_child(value)
+		stat_bars.append(stat_row.get_child(1) as ProgressBar)
+		stat_value_labels.append(value)
+		left.add_child(stat_row)
 
-	car_title = _mk_label("", 24, Color.WHITE)
-	left.add_child(car_title)
+	var showcase := VBoxContainer.new()
+	garage_showcase = showcase
+	showcase.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	showcase.add_theme_constant_override("separation", 10)
+	row.add_child(showcase)
+	showcase.add_child(_mk_label("EXHIBICIÓN 3D", 17, Color(0.78, 0.88, 0.98)))
+	var center_space := Control.new()
+	center_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	showcase.add_child(center_space)
+	var rotate_row := HBoxContainer.new()
+	rotate_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	rotate_row.add_theme_constant_override("separation", 14)
+	showcase.add_child(rotate_row)
+	garage_spin_left = _mk_button("⟲  GIRAR A LA IZQUIERDA", 220, 50, 15)
+	garage_spin_left.pressed.connect(_spin_turntable.bind(1.0))
+	rotate_row.add_child(garage_spin_left)
+	garage_spin_right = _mk_button("GIRAR A LA DERECHA  ⟳", 220, 50, 15)
+	garage_spin_right.pressed.connect(_spin_turntable.bind(-1.0))
+	rotate_row.add_child(garage_spin_right)
+	var hint := _mk_label("Arrastra sobre la base o usa los botones. El giro conserva el impulso y se suaviza solo.", 14, Color(0.83, 0.88, 0.94))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	showcase.add_child(hint)
+	var end_space := Control.new()
+	end_space.custom_minimum_size.y = 16
+	showcase.add_child(end_space)
 
-	var stats_holder := VBoxContainer.new()
-	stats_holder.add_theme_constant_override("separation", 7)
-	left.add_child(stats_holder)
-	for i in 4:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		var lab := _mk_label(STAT_LABELS[i], 14, Color(0.72, 0.78, 0.88))
-		lab.custom_minimum_size = Vector2(140, 0)
-		row.add_child(lab)
-		var bar := _mk_bar()
-		row.add_child(bar)
-		stats_holder.add_child(row)
-		stat_bars.append(bar)
-
-	var hint := _mk_label("Arrastra el ratón para girar el coche", 13, Color(0.6, 0.66, 0.76))
-	left.add_child(hint)
-
-	# --- right column: maps + laps + start ---------------------------
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.size_flags_stretch_ratio = 1.0
-	# Keep the extra spring track choice inside the garage's fixed-height panel.
-	right.add_theme_constant_override("separation", 8)
-	cols.add_child(right)
-
-	right.add_child(_mk_label("PISTAS", 24, Color(1.0, 0.85, 0.3)))
-	var bg_maps := ButtonGroup.new()
+func _build_map_page(page: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	_full_rect(row)
+	page.add_child(row)
+	var list_panel := _panel_box(row, Vector2(315, 0))
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	list_panel.add_child(list)
+	list.add_child(_mk_label("ELIGE UNA PISTA", 18, Color(0.62, 0.9, 1.0)))
+	var group := ButtonGroup.new()
 	for i in GameState.MAP_NAMES.size():
-		var b := _mk_button(GameState.MAP_NAMES[i], 300, 38, 17)
+		var b := _mk_button(GameState.MAP_NAMES[i], 270, 48, 16)
 		b.toggle_mode = true
-		b.button_group = bg_maps
+		b.button_group = group
 		b.pressed.connect(_on_map_pressed.bind(i))
-		right.add_child(b)
+		list.add_child(b)
 		map_buttons.append(b)
+	var preview_panel := _panel_box(row)
+	preview_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	preview_panel.add_child(content)
+	content.add_child(_mk_label("RECORRIDO", 18, Color(1.0, 0.83, 0.32)))
+	track_preview = TrackPreview.new()
+	track_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	track_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	track_preview.custom_minimum_size = Vector2(500, 340)
+	content.add_child(track_preview)
+	track_note = _mk_label("Circuito cerrado · salida marcada en verde · selecciona mapas para comparar su trazado", 14, Color(0.75, 0.82, 0.9))
+	content.add_child(track_note)
 
-	right.add_child(_mk_label("VUELTAS", 24, Color(1.0, 0.85, 0.3)))
-	var lap_row := HBoxContainer.new()
-	lap_row.add_theme_constant_override("separation", 8)
-	right.add_child(lap_row)
-	var bg_laps := ButtonGroup.new()
+func _build_records_page(page: Control) -> void:
+	var center := CenterContainer.new()
+	_full_rect(center)
+	page.add_child(center)
+	var panel := _panel_box(center, Vector2(720, 0))
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	panel.add_child(content)
+	content.add_child(_mk_label("MEJORES VUELTAS · POR PISTA", 22, Color(1.0, 0.83, 0.32)))
+	content.add_child(_mk_label("Se guarda tu vuelta más rápida en este dispositivo.", 14, Color(0.75, 0.82, 0.9)))
+	records_box = VBoxContainer.new()
+	records_box.add_theme_constant_override("separation", 8)
+	content.add_child(records_box)
+	for i in GameState.MAP_NAMES.size():
+		var record_row := HBoxContainer.new()
+		record_row.add_theme_constant_override("separation", 14)
+		var name_label := _mk_label(GameState.MAP_NAMES[i], 17, GameState.MAP_COLORS[i].lightened(0.45))
+		name_label.custom_minimum_size.x = 220
+		record_row.add_child(name_label)
+		var value := _mk_label("SIN REGISTRO", 17, Color(0.56, 0.92, 0.76))
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		record_row.add_child(value)
+		records_box.add_child(record_row)
+		best_lap_labels.append(value)
+
+func _build_race_page(page: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	_full_rect(row)
+	page.add_child(row)
+	var setup_panel := _panel_box(row, Vector2(420, 0))
+	var setup := VBoxContainer.new()
+	setup.add_theme_constant_override("separation", 12)
+	setup_panel.add_child(setup)
+	setup.add_child(_mk_label("CONFIGURAR CARRERA", 20, Color(0.62, 0.9, 1.0)))
+	setup.add_child(_mk_label("VUELTAS", 16, Color(1.0, 0.83, 0.32)))
+	var laps := HBoxContainer.new()
+	laps.add_theme_constant_override("separation", 8)
+	setup.add_child(laps)
+	var lap_group := ButtonGroup.new()
 	for n in [2, 3, 4, 5]:
-		var b := _mk_button(str(n), 62, 48, 20)
+		var b := _mk_button("%d VUELTAS" % n, 84, 46, 15)
 		b.toggle_mode = true
-		b.button_group = bg_laps
+		b.button_group = lap_group
 		b.pressed.connect(_on_lap_pressed.bind(n))
-		lap_row.add_child(b)
+		laps.add_child(b)
 		lap_buttons.append(b)
-
-	right.add_child(_mk_label("DIFICULTAD", 24, Color(1.0, 0.85, 0.3)))
-	var difficulty_row := HBoxContainer.new()
-	difficulty_row.add_theme_constant_override("separation", 8)
-	right.add_child(difficulty_row)
-	var bg_difficulty := ButtonGroup.new()
+	setup.add_child(_mk_label("DIFICULTAD", 16, Color(1.0, 0.83, 0.32)))
+	var levels := HBoxContainer.new()
+	levels.add_theme_constant_override("separation", 8)
+	setup.add_child(levels)
+	var difficulty_group := ButtonGroup.new()
 	for i in GameState.DIFFICULTY_NAMES.size():
-		var b := _mk_button(GameState.DIFFICULTY_NAMES[i], 94, 42, 16)
+		var b := _mk_button(GameState.DIFFICULTY_NAMES[i], 112, 46, 15)
 		b.toggle_mode = true
-		b.button_group = bg_difficulty
+		b.button_group = difficulty_group
 		b.pressed.connect(_on_difficulty_pressed.bind(i))
-		difficulty_row.add_child(b)
+		levels.add_child(b)
 		difficulty_buttons.append(b)
+	setup.add_child(_mk_label("La dificultad ajusta el ritmo de los rivales.", 14, Color(0.75, 0.82, 0.9)))
 
-	var settings_btn := _mk_button("⚙  AJUSTES", 300, 48, 18)
-	settings_btn.pressed.connect(_open_settings)
-	right.add_child(settings_btn)
-
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 18)
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(spacer)
-
-	var start := _mk_button("▶  START RACE", 300, 64, 24)
+	var preview := _panel_box(row)
+	preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	preview.add_child(content)
+	content.add_child(_mk_label("LISTOS PARA CORRER", 22, Color(1.0, 0.83, 0.32)))
+	var summary := _mk_label("", 18, Color.WHITE)
+	summary.name = "RaceSetupSummary"
+	content.add_child(summary)
+	var start := _mk_button("▶  INICIAR CARRERA", 340, 68, 22)
 	start.pressed.connect(_start_race)
-	right.add_child(start)
+	content.add_child(start)
 
-	var controls := _mk_label(
-		"W/S: acelerar / frenar   A/D: girar   SHIFT: derrape\n" +
-		"ESPACIO: usar sabotaje   R: reiniciar   ESC: garaje",
-		14, Color(0.68, 0.74, 0.84))
-	right.add_child(controls)
+func _on_garage_tab(index: int) -> void:
+	_show_garage_page(index)
+
+func _show_garage_page(index: int) -> void:
+	var active: int = clampi(index, 0, garage_pages.size() - 1)
+	for i in garage_pages.size():
+		garage_pages[i].visible = i == active
+		garage_tab_buttons[i].button_pressed = i == active
+	if active == 1 and track_preview != null:
+		_update_track_preview()
+	if active == 2:
+		_refresh_record_labels()
+	if active == 3:
+		var summary := garage_pages[3].find_child("RaceSetupSummary", true, false) as Label
+		if summary != null:
+			summary.text = "%s  ·  %d vueltas  ·  %s" % [GameState.map_name(GameState.selected_map_idx), GameState.total_laps, GameState.DIFFICULTY_NAMES[GameState.selected_difficulty]]
+
+func _update_track_preview() -> void:
+	if track_preview == null:
+		return
+	track_preview.map_index = GameState.selected_map_idx
+	track_preview.lane_color = GameState.MAP_COLORS[GameState.selected_map_idx].lightened(0.55)
+	track_preview.queue_redraw()
+	if track_note != null and GameState.selected_map_idx == 5:
+		track_note.text = "La pista aleatoria cambia su trazado en cada carrera; aquí ves una muestra."
+	elif track_note != null:
+		track_note.text = "Circuito cerrado · salida marcada en verde · selecciona pistas para comparar su trazado."
 
 func _on_car_pressed(idx: int) -> void:
 	if phase != Phase.GARAGE:
@@ -491,18 +715,21 @@ func _on_map_pressed(idx: int) -> void:
 	GameState.selected_map_idx = clampi(idx, 0, GameState.MAP_NAMES.size() - 1)
 	_apply_biome(GameState.selected_map_idx)
 	_sync_selection_ui()
+	_update_track_preview()
 
 func _on_lap_pressed(n: int) -> void:
 	if phase != Phase.GARAGE:
 		return
 	GameState.total_laps = clampi(n, 2, 5)
 	_sync_selection_ui()
+	_refresh_race_summary()
 
 func _on_difficulty_pressed(idx: int) -> void:
 	if phase != Phase.GARAGE:
 		return
 	GameState.selected_difficulty = clampi(idx, 0, GameState.DIFFICULTY_NAMES.size() - 1)
 	_sync_selection_ui()
+	_refresh_race_summary()
 
 # --- settings modal ----------------------------------------------------
 func _open_settings() -> void:
@@ -621,6 +848,47 @@ func _sync_selection_ui() -> void:
 	for i in stat_bars.size():
 		stat_bars[i].max_value = 100.0
 		stat_bars[i].value = clampf(values[i] / STAT_MAX[i] * 100.0, 0.0, 100.0)
+		if i < stat_value_labels.size():
+			stat_value_labels[i].text = "%d" % roundi(values[i] * (100.0 if i == 3 else 1.0))
+	_refresh_race_summary()
+	_update_track_preview()
+
+func _refresh_race_summary() -> void:
+	if garage_pages.size() < 4:
+		return
+	var summary := garage_pages[3].find_child("RaceSetupSummary", true, false) as Label
+	if summary != null:
+		summary.text = "%s   ·   %d vueltas   ·   %s" % [GameState.map_name(GameState.selected_map_idx), GameState.total_laps, GameState.DIFFICULTY_NAMES[GameState.selected_difficulty]]
+
+func _load_best_lap(map_idx: int) -> float:
+	var key := str(clampi(map_idx, 0, GameState.MAP_NAMES.size() - 1))
+	if not _record_file.has_section_key("best_laps", key):
+		return -1.0
+	return float(_record_file.get_value("best_laps", key, -1.0))
+
+func _save_best_lap(map_idx: int, lap_time: float) -> void:
+	var idx := clampi(map_idx, 0, GameState.MAP_NAMES.size() - 1)
+	var previous := _load_best_lap(idx)
+	if previous > 0.0 and previous <= lap_time:
+		return
+	_record_file.set_value("best_laps", str(idx), lap_time)
+	_record_file.save(RECORD_PATH)
+	_refresh_record_labels()
+
+func _refresh_record_labels() -> void:
+	for i in mini(best_lap_labels.size(), GameState.MAP_NAMES.size()):
+		var best := _load_best_lap(i)
+		best_lap_labels[i].text = _fmt_time(best) if best > 0.0 else "SIN REGISTRO"
+
+func _track_player_lap_record() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	if player.lap <= _player_lap_seen:
+		return
+	if _player_lap_seen <= GameState.total_laps:
+		_save_best_lap(GameState.selected_map_idx, race_time - _player_lap_started_at)
+	_player_lap_seen = player.lap
+	_player_lap_started_at = race_time
 
 # --- race HUD ----------------------------------------------------------
 func _build_race_hud() -> void:
@@ -902,6 +1170,8 @@ func _start_race() -> void:
 	_clear_race()
 	GameState.clamp_laps()
 	race_time = 0.0
+	_player_lap_started_at = 0.0
+	_player_lap_seen = 1
 	countdown = 3.0
 	go_flash = 0.0
 	phase = Phase.RACE
