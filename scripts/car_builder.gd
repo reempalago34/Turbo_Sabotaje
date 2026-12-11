@@ -153,6 +153,10 @@ static func _apply_paint(root: Node3D, d: CarData) -> void:
 				# them unchanged while only the flat-painted RX-8 recoloured.
 				painted.albedo_texture = null
 				painted.albedo_color = d.body_color
+				# Body paint should be consistent across every panel. Some imported
+				# GLBs carry dark vertex colors on only part of a painted surface;
+				# multiplying those colors by the palette left patchy, faded panels.
+				painted.vertex_color_use_as_albedo = false
 				painted.metallic = 0.55
 				painted.roughness = 0.32
 				painted.clearcoat_enabled = true
@@ -160,8 +164,9 @@ static func _apply_paint(root: Node3D, d: CarData) -> void:
 				mi.set_surface_override_material(s, painted)
 
 
-## True when any of the wanted tokens appears in the material's name or, for
-## a mesh pass-through, in the node's name.
+## True when any wanted token appears in the material's name or, for a mesh
+## pass-through, in the node's name. Prefix a token with `=` to require an
+## exact name match (used for the GT-R's similarly named trim materials).
 # Materials expose `resource_name`, NOT `name`: reading `.name` off a
 # StandardMaterial3D is a runtime error, so probe it only when the object is
 # not a Material (the caller may hand us a Node instead).
@@ -177,7 +182,11 @@ static func _is_paint_material(src: Object, wanted: PackedStringArray) -> bool:
 		if node != null:
 			n = node.name.to_lower()
 	for w in wanted:
-		if n.find(w.to_lower()) >= 0:
+		var token := w.to_lower()
+		if token.begins_with("="):
+			if n == token.substr(1):
+				return true
+		elif n.find(token) >= 0:
 			return true
 	return false
 
