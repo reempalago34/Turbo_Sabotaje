@@ -74,6 +74,11 @@ def shrink(path, max_px=MAX_PX):
     for im in j.get('images', []):
         if 'bufferView' in im:
             im['bufferView'] = remap[im['bufferView']]
+            # Every embedded image is decoded and re-encoded as PNG above.
+            # Keep the glTF MIME declaration in sync with the new bytes;
+            # otherwise strict importers (including Godot's web export) can
+            # reject JPEG-labelled PNG data and render the material white.
+            im['mimeType'] = 'image/png'
     j['buffers'] = [{'byteLength': len(new_bin)}]
     js = json.dumps(j, separators=(',', ':')).encode()
     while len(js) % 4:
