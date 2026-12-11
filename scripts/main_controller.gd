@@ -453,7 +453,7 @@ func _build_garage_ui() -> void:
 		b.pressed.connect(_on_garage_tab.bind(i))
 		tabs.add_child(b)
 		garage_tab_buttons.append(b)
-	var settings := _mk_button("⚙", 50, 46, 20)
+	var settings := _mk_button("AJUSTES", 100, 46, 14)
 	settings.tooltip_text = "Ajustes"
 	settings.pressed.connect(_open_settings)
 	header.add_child(settings)
@@ -553,10 +553,10 @@ func _build_auto_page(page: Control) -> void:
 	rotate_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	rotate_row.add_theme_constant_override("separation", 14)
 	showcase.add_child(rotate_row)
-	garage_spin_left = _mk_button("⟲  GIRAR A LA IZQUIERDA", 220, 50, 15)
+	garage_spin_left = _mk_button("GIRAR A LA IZQUIERDA", 220, 50, 15)
 	garage_spin_left.pressed.connect(_spin_turntable.bind(1.0))
 	rotate_row.add_child(garage_spin_left)
-	garage_spin_right = _mk_button("GIRAR A LA DERECHA  ⟳", 220, 50, 15)
+	garage_spin_right = _mk_button("GIRAR A LA DERECHA", 220, 50, 15)
 	garage_spin_right.pressed.connect(_spin_turntable.bind(-1.0))
 	rotate_row.add_child(garage_spin_right)
 	var hint := _mk_label("Arrastra sobre la base o usa los botones. El giro conserva el impulso y se suaviza solo.", 14, Color(0.83, 0.88, 0.94))
@@ -670,7 +670,7 @@ func _build_race_page(page: Control) -> void:
 	var summary := _mk_label("", 18, Color.WHITE)
 	summary.name = "RaceSetupSummary"
 	content.add_child(summary)
-	var start := _mk_button("▶  INICIAR CARRERA", 340, 68, 22)
+	var start := _mk_button("INICIAR CARRERA", 340, 68, 22)
 	start.pressed.connect(_start_race)
 	content.add_child(start)
 
