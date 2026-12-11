@@ -4,3 +4,9 @@
 # Local Godot logs and export output
 .build/
 /build/
+
+# These Blender source GLBs use Draco, which Godot's importer does not load.
+/models/cherry_blossom.glb.import
+/models/cherry_blossom_colored.glb.import
+/models/cherry_tree_trunk.glb.import
+/models/cherry_tree_trunk_colored.glb.import
