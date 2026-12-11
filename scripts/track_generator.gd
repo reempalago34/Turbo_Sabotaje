@@ -440,6 +440,12 @@ static func _spring_trees(rng: RandomNumberGenerator, curve: Curve3D,
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = tree_mesh
+	# Imported blossoms use COLOR_0 for both the brown bark and pink petals.
+	# Apply those vertex colors as albedo after combining the GLB into a MultiMesh.
+	var vertex_color_material := StandardMaterial3D.new()
+	vertex_color_material.vertex_color_use_as_albedo = true
+	vertex_color_material.albedo_color = Color.WHITE
+	vertex_color_material.roughness = 0.88
 	var transforms: Array[Transform3D] = []
 	var positions: Array[Vector2] = []
 	var attempts := 0
@@ -476,6 +482,7 @@ static func _spring_trees(rng: RandomNumberGenerator, curve: Curve3D,
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Spring Cherry Trees"
 	mmi.multimesh = mm
+	mmi.material_override = vertex_color_material
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mmi
 
