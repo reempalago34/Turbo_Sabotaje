@@ -1,0 +1,6 @@
+# Godot editor/import cache
+.godot/
+
+# Local Godot logs and export output
+.build/
+/build/
