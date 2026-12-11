@@ -135,6 +135,8 @@ static func _apply_paint(root: Node3D, d: CarData) -> void:
 			var src: Material = mi.mesh.surface_get_material(s)
 			if src == null:
 				continue
+			if _is_non_body_part(src) or _is_non_body_part(mi):
+				continue
 			# Godot keeps the glTF material name on resource_name, but the
 			# importer may suffix it, and some exporters bake the paint into a
 			# mesh whose *node* name carries it. Accept either.
@@ -162,6 +164,28 @@ static func _apply_paint(root: Node3D, d: CarData) -> void:
 				painted.clearcoat_enabled = true
 				painted.clearcoat = 0.85
 				mi.set_surface_override_material(s, painted)
+
+
+## Keep colorable material aliases from repainting similarly named glass,
+## seatbelts, trim, and mechanical parts on imported meshes.
+static func _is_non_body_part(src: Object) -> bool:
+	if src == null:
+		return false
+	var n := ""
+	var res := src as Material
+	if res != null:
+		n = res.resource_name.to_lower()
+	else:
+		var node := src as Node
+		if node != null:
+			n = node.name.to_lower()
+	for token in ["window", "glass", "interior", "seatbelt", "seat_belt", "seat-belt",
+			"wheel", "tire", "tyre", "rim", "grille", "light", "lamp", "badge",
+			"chrome", "carbon", "caliper", "brake", "disc", "engine", "exhaust",
+			"mirror", "black_color"]:
+		if n.find(token) >= 0:
+			return true
+	return false
 
 
 ## True when any wanted token appears in the material's name or, for a mesh
