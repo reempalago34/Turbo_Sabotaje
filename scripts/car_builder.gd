@@ -164,7 +164,10 @@ static func _model_bounds(node: Node, parent_transform: Transform3D) -> AABB:
 		if current is MeshInstance3D:
 			var mesh_instance := current as MeshInstance3D
 			if mesh_instance.mesh != null:
-				var mesh_bounds: AABB = mesh_instance.mesh.get_aabb() * xform
+				# Transform3D must be the left operand here. AABB * Transform3D
+				# applies the inverse transform in Godot, which inflated and shifted
+				# some imported GLBs (notably the Mercedes) by hundreds of metres.
+				var mesh_bounds: AABB = xform * mesh_instance.mesh.get_aabb()
 				if has_bounds:
 					bounds = bounds.merge(mesh_bounds)
 				else:
