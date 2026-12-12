@@ -104,17 +104,75 @@ static func _load_model(d: CarData, with_shadow: bool) -> Node3D:
 	var car := Node3D.new()
 	car.name = "CarMesh"
 	if inst is Node3D:
-		# The converter leaves the nose pointing at +Z (Blender's -Y becomes
-		# +Z through glTF's Y-up), but racers drive towards -Z. Without this
-		# half turn the car faces the camera and slides backwards.
-		(inst as Node3D).rotation.y = PI
-		car.add_child(inst)
+		var model := inst as Node3D
+		var fit := Node3D.new()
+		fit.name = "OriginalModelTransform"
+		car.add_child(fit)
+		fit.add_child(model)
+		_fit_model_to_game(model, fit)
 	else:
 		inst.queue_free()
 		return null
 	if with_shadow:
 		_add_contact_shadow(car)
 	return car
+
+
+## User-supplied GLBs use different units, origins and sometimes a different
+## longitudinal axis. Fit their original meshes to the game's 4.5 m vehicle
+## envelope without touching any surface material or texture.
+static func _fit_model_to_game(model: Node3D, fit: Node3D) -> void:
+	var source_bounds: AABB = _model_bounds(model, Transform3D.IDENTITY)
+	var dims: Vector3 = source_bounds.size
+	var correction := Basis.IDENTITY
+	if dims.y >= dims.x and dims.y >= dims.z:
+		# Some Sketchfab GLBs were exported with their length along Y.
+		correction = Basis(Vector3.RIGHT, PI * 0.5)
+	elif dims.x >= dims.z:
+		# Others use X for the car's longitudinal axis.
+		correction = Basis(Vector3.UP, -PI * 0.5)
+	# The converter used to bake this turn into the mesh. Keep it as a node
+	# transform so the GLB's source geometry and PBR materials remain untouched.
+	fit.basis = Basis(Vector3.UP, PI) * correction
+	var bounds := _model_bounds(model, fit.transform)
+	var longest: float = maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
+	if longest < 0.00001:
+		return
+	var scale_factor: float = 4.5 / longest
+	fit.scale = Vector3.ONE * scale_factor
+	fit.position = Vector3.ZERO
+	# Measure again after rotation and scaling so the translation uses the
+	# transformed bounds. This keeps differently-authored GLB origins grounded.
+	var fitted_bounds := _model_bounds(model, fit.transform)
+	fit.position = Vector3(
+		-fitted_bounds.get_center().x,
+		-fitted_bounds.position.y,
+		-fitted_bounds.get_center().z
+	)
+
+
+static func _model_bounds(node: Node, parent_transform: Transform3D) -> AABB:
+	var bounds := AABB()
+	var has_bounds := false
+	var pending: Array[Dictionary] = [{"node": node, "transform": parent_transform}]
+	while not pending.is_empty():
+		var entry: Dictionary = pending.pop_back()
+		var current: Node = entry["node"]
+		var xform: Transform3D = entry["transform"]
+		if current is Node3D:
+			xform = xform * (current as Node3D).transform
+		if current is MeshInstance3D:
+			var mesh_instance := current as MeshInstance3D
+			if mesh_instance.mesh != null:
+				var mesh_bounds: AABB = mesh_instance.mesh.get_aabb() * xform
+				if has_bounds:
+					bounds = bounds.merge(mesh_bounds)
+				else:
+					bounds = mesh_bounds
+					has_bounds = true
+		for child in current.get_children():
+			pending.append({"node": child, "transform": xform})
+	return bounds
 
 
 static func _build_procedural(d: CarData, with_shadow: bool) -> Node3D:

@@ -21,7 +21,14 @@ for o in list(bpy.context.scene.objects):
     if mode == 'mustang13':
         remove = name.startswith('light') or any(k in name for k in ('studio light', 'alights', 'background drape', 'plane', 'door panel gap', 'bonnet gaps'))
     elif mode == 'audir8':
-        remove = any(k in name for k in ('guide', 'plane.004', 'audi schwarz'))
+        # The source blend includes a small studio rig made from generic
+        # primitives. The planes export as large white cards and the cylinders
+        # become long spikes in the game. Match whole object names here so the
+        # real roof object ("Audi Dachplane") and the car's actual panels stay.
+        remove = (name in {
+            'plane', 'plane.001', 'plane.002', 'plane.003', 'plane.004',
+            'cube', 'cube.001', 'cylinder', 'cylinder.001',
+        } or any(k in name for k in ('guide', 'audi schwarz')))
     elif mode == 'mustanggt':
         remove = False
     if remove:

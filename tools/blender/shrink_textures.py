@@ -39,8 +39,12 @@ def shrink(path, max_px=MAX_PX):
         new_bin.extend(b)
         return o
 
-    img_views = {im['bufferView']: im for im in j.get('images', [])
-                 if 'bufferView' in im}
+    img_views = {}
+    image_mimes = {}
+    for image_index, image in enumerate(j.get('images', [])):
+        if 'bufferView' in image:
+            img_views.setdefault(image['bufferView'], []).append(image_index)
+            image_mimes[image_index] = image.get('mimeType')
     new_views = []
     remap = {}
     for i, bv in enumerate(j['bufferViews']):
@@ -57,8 +61,13 @@ def shrink(path, max_px=MAX_PX):
                 buf = io.BytesIO()
                 im.convert('RGBA').save(buf, 'PNG', optimize=True)
                 raw = buf.getvalue()
+                for image_index in img_views[i]:
+                    image_mimes[image_index] = 'image/png'
             except Exception:
-                pass  # not a decodable image: keep the original bytes
+                # Keep both the original bytes and their declared MIME type.
+                # Relabeling an undecodable JPEG/KTX/etc. as PNG makes strict
+                # importers display the affected materials as white.
+                pass
             o = add(raw)
             remap[i] = len(new_views)
             new_views.append({'buffer': 0, 'byteOffset': o,
@@ -71,14 +80,11 @@ def shrink(path, max_px=MAX_PX):
             nbv['buffer'] = 0
             new_views.append(nbv)
     j['bufferViews'] = new_views
-    for im in j.get('images', []):
+    for image_index, im in enumerate(j.get('images', [])):
         if 'bufferView' in im:
             im['bufferView'] = remap[im['bufferView']]
-            # Every embedded image is decoded and re-encoded as PNG above.
-            # Keep the glTF MIME declaration in sync with the new bytes;
-            # otherwise strict importers (including Godot's web export) can
-            # reject JPEG-labelled PNG data and render the material white.
-            im['mimeType'] = 'image/png'
+            if image_mimes.get(image_index):
+                im['mimeType'] = image_mimes[image_index]
     j['buffers'] = [{'byteLength': len(new_bin)}]
     js = json.dumps(j, separators=(',', ':')).encode()
     while len(js) % 4:
