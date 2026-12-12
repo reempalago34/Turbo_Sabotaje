@@ -57,7 +57,7 @@ static func _build() -> Array[CarData]:
 	## package. The hand-lofted procedural bodies are gone.
 	var out: Array[CarData] = []
 	# Catalog order matches the cars supplied for the game.
-	out.append(_mk("Mustang GT", Color(0.78, 0.79, 0.77), Color(0.08, 0.08, 0.09), Color(0.9, 0.3, 0.1), Color(0.65, 0.67, 0.7), 68.0, 39.0, 2.35, 0.84, 1, "res://models/converted/mustang_gt.glb", PI))
+	out.append(_mk("Mustang GT", Color(0.78, 0.79, 0.77), Color(0.08, 0.08, 0.09), Color(0.9, 0.3, 0.1), Color(0.65, 0.67, 0.7), 68.0, 39.0, 2.35, 0.84, 1, "res://models/converted/mustang_gt.glb", 0.0))
 	out.append(_mk("Toyota Supra MK4", Color(0.37, 0.41, 0.43), Color(0.1, 0.11, 0.14), Color(0.98, 0.62, 0.18), Color(0.8, 0.82, 0.86), 63.0, 39.0, 2.6, 0.66, 8, "res://models/1994_toyota_supra_sz-r_mk_iv.glb"))
 	out.append(_mk("Mitsubishi Eclipse", Color(0.55, 0.88, 0.12), Color(0.12, 0.14, 0.17), Color(0.24, 0.52, 0.95), Color(0.86, 0.88, 0.92), 61.0, 39.0, 2.65, 0.70, 4, "res://models/1995_mitsubishi_eclipse_robocar_fast__furious.glb"))
 	out.append(_mk("Mazda RX-8", Color(0.86, 0.12, 0.11), Color(0.60, 0.64, 0.70), Color(0.38, 0.65, 0.98), Color(0.55, 0.57, 0.62), 64.0, 36.0, 2.45, 0.80, 1, "res://models/2006_mazda_rx-8.glb"))
