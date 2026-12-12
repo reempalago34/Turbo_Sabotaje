@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://crhrtt306m6pb"
-path.s3tc="res://.godot/imported/2015_dodge_challenger_srt_hellcat_lbworks_27.png-873a4c70bef5d5a6230910a7f409ae3c.s3tc.ctex"
+path="res://.godot/imported/2015_dodge_challenger_srt_hellcat_lbworks_27.png-873a4c70bef5d5a6230910a7f409ae3c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "4ef68f46b21dbcdb6665abecdff4cbf8"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/2015_dodge_challenger_srt_hellcat_lbworks_27.png"
-dest_files=["res://.godot/imported/2015_dodge_challenger_srt_hellcat_lbworks_27.png-873a4c70bef5d5a6230910a7f409ae3c.s3tc.ctex"]
+dest_files=["res://.godot/imported/2015_dodge_challenger_srt_hellcat_lbworks_27.png-873a4c70bef5d5a6230910a7f409ae3c.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

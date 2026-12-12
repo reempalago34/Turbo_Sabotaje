@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cveh2nvu4v1ck"
-path.s3tc="res://.godot/imported/nissan_gtr_r35_nismo_9.png-4e4de86de0be786f4584575e9d18c29e.s3tc.ctex"
+path="res://.godot/imported/nissan_gtr_r35_nismo_9.png-4e4de86de0be786f4584575e9d18c29e.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "aa559e44a4ff8860b7a78a4054b6e3cb"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/nissan_gtr_r35_nismo_9.png"
-dest_files=["res://.godot/imported/nissan_gtr_r35_nismo_9.png-4e4de86de0be786f4584575e9d18c29e.s3tc.ctex"]
+dest_files=["res://.godot/imported/nissan_gtr_r35_nismo_9.png-4e4de86de0be786f4584575e9d18c29e.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8lmjbqvj0im0"
-path.s3tc="res://.godot/imported/2018_hennessey_the_exorcist_camaro_zl1_19.png-164dcc8ac9ba71d744c9730e6ef6e7ac.s3tc.ctex"
+path="res://.godot/imported/2018_hennessey_the_exorcist_camaro_zl1_19.png-164dcc8ac9ba71d744c9730e6ef6e7ac.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "e5373165cd36d58ed9e285a61dfdcb04"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/2018_hennessey_the_exorcist_camaro_zl1_19.png"
-dest_files=["res://.godot/imported/2018_hennessey_the_exorcist_camaro_zl1_19.png-164dcc8ac9ba71d744c9730e6ef6e7ac.s3tc.ctex"]
+dest_files=["res://.godot/imported/2018_hennessey_the_exorcist_camaro_zl1_19.png-164dcc8ac9ba71d744c9730e6ef6e7ac.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

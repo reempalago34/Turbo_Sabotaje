@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d2y2rypfdtcri"
-path.s3tc="res://.godot/imported/2006_mazda_rx-8_21.png-ff12fa01f3210d664a54a5033a3ae18c.s3tc.ctex"
+path="res://.godot/imported/2006_mazda_rx-8_21.png-ff12fa01f3210d664a54a5033a3ae18c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "b20b971bc85a6ce63caa7a919109c749"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/2006_mazda_rx-8_21.png"
-dest_files=["res://.godot/imported/2006_mazda_rx-8_21.png-ff12fa01f3210d664a54a5033a3ae18c.s3tc.ctex"]
+dest_files=["res://.godot/imported/2006_mazda_rx-8_21.png-ff12fa01f3210d664a54a5033a3ae18c.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

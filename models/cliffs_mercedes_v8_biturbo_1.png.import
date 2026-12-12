@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://w8kuki7jk317"
-path.s3tc="res://.godot/imported/cliffs_mercedes_v8_biturbo_1.png-291c849dd7820188898085a31987656a.s3tc.ctex"
+path="res://.godot/imported/cliffs_mercedes_v8_biturbo_1.png-291c849dd7820188898085a31987656a.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "e25490d09d6ec53d348a31e1bb8815c1"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/cliffs_mercedes_v8_biturbo_1.png"
-dest_files=["res://.godot/imported/cliffs_mercedes_v8_biturbo_1.png-291c849dd7820188898085a31987656a.s3tc.ctex"]
+dest_files=["res://.godot/imported/cliffs_mercedes_v8_biturbo_1.png-291c849dd7820188898085a31987656a.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

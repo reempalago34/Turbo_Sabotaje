@@ -19,7 +19,12 @@ for o in list(bpy.context.scene.objects):
     name = o.name.lower()
     remove = False
     if mode == 'mustang13':
-        remove = name.startswith('light') or any(k in name for k in ('studio light', 'alights', 'background drape', 'plane', 'door panel gap', 'bonnet gaps'))
+        # Keep every vehicle mesh, including the two planes and the bonnet/
+        # door seams. Only remove the source blend's explicitly named studio
+        # rig meshes; broad "light"/"plane" filters also caught car parts.
+        remove = (name.startswith('alights.') or name in {
+            'light', 'light.001', 'light.002', 'background drape cars',
+        })
     elif mode == 'audir8':
         # The source blend includes a small studio rig made from generic
         # primitives. The planes export as large white cards and the cylinders
@@ -33,6 +38,34 @@ for o in list(bpy.context.scene.objects):
         remove = False
     if remove:
         bpy.data.objects.remove(o, do_unlink=True)
+
+# A few source parts have no material slot in the supplied scene. Reuse the
+# package's own paint and trim materials so those surfaces do not export as
+# unassigned white geometry in Godot.
+def assign_package_material(object_name, material_name):
+    obj = bpy.data.objects.get(object_name)
+    mat = bpy.data.materials.get(material_name)
+    if obj is None or obj.type != 'MESH' or mat is None:
+        return
+    if any(slot == mat for slot in obj.data.materials):
+        return
+    if not obj.data.materials or all(slot is None for slot in obj.data.materials):
+        obj.data.materials.clear()
+        obj.data.materials.append(mat)
+        for poly in obj.data.polygons:
+            poly.material_index = 0
+
+if mode == 'mustang13':
+    for object_name in ('Arches', 'Front Bumper', 'Front Bottom Bumper'):
+        assign_package_material(object_name, 'Gloss Red')
+    for object_name in ('Brake Vents', 'Rear Number Plate slot', 'Exhaust Cut Out'):
+        assign_package_material(object_name, 'Matte Black')
+    assign_package_material('Door Panel Gap', 'Gloss Black')
+elif mode == 'audir8':
+    assign_package_material('Audi Mittelabschluss schwarz', 'Gummi')
+    assign_package_material('Audi Motorgitter Haube klein', 'Gitter')
+    assign_package_material('Audi Rückseitenschwarz', 'Gummi')
+    assign_package_material('Audi Bodenblech', 'Gummi')
 
 obs = [o for o in bpy.context.scene.objects if o.type == 'MESH' and len(o.data.polygons)]
 if not obs:

@@ -50,9 +50,8 @@ static func _mk(p_name: String, body: Color, accent: Color, detail: Color, rim: 
 ## Rim colours. Kept metallic-friendly on purpose: a near-black rim reads as
 ## a hole in the wheel, while a real metal tone catches the sun.
 static func _build() -> Array[CarData]:
-	## Every slot is a downloaded model prepared by tools/blender/convert_car.py.
-	## The hand-lofted procedural bodies are gone: the garage now offers only
-	## the real cars.
+	## Every slot loads a supplied GLB or a vehicle converted from its supplied
+	## package. The hand-lofted procedural bodies are gone.
 	var out: Array[CarData] = []
 	# Catalog order matches the cars supplied for the game.
 	out.append(_mk("Mustang 13.04.2021", Color(0.03, 0.12, 0.82), Color(0.08, 0.08, 0.09), Color(0.9, 0.8, 0.2), Color(0.65, 0.67, 0.7), 66.0, 38.0, 2.4, 0.82, 1, "res://models/converted/mustang_13.glb"))

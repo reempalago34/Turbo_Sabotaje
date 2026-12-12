@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dthyldkg0sa6"
-path.s3tc="res://.godot/imported/1995_mitsubishi_eclipse_robocar_fast__furious_4.png-4794e5b7c11c42c985a85859aba5231a.s3tc.ctex"
+path="res://.godot/imported/1995_mitsubishi_eclipse_robocar_fast__furious_4.png-4794e5b7c11c42c985a85859aba5231a.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "99efbcc0fbb5d4f57e0902cb19b4c0fa"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/1995_mitsubishi_eclipse_robocar_fast__furious_4.png"
-dest_files=["res://.godot/imported/1995_mitsubishi_eclipse_robocar_fast__furious_4.png-4794e5b7c11c42c985a85859aba5231a.s3tc.ctex"]
+dest_files=["res://.godot/imported/1995_mitsubishi_eclipse_robocar_fast__furious_4.png-4794e5b7c11c42c985a85859aba5231a.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

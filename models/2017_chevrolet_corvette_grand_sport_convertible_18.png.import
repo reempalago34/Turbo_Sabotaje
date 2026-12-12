@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbm5xq73hegay"
-path.s3tc="res://.godot/imported/2017_chevrolet_corvette_grand_sport_convertible_18.png-66380122b0454c63942d5ea46e93f8d0.s3tc.ctex"
+path="res://.godot/imported/2017_chevrolet_corvette_grand_sport_convertible_18.png-66380122b0454c63942d5ea46e93f8d0.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "b41091f429dd1c9db5630642c156f7dd"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/2017_chevrolet_corvette_grand_sport_convertible_18.png"
-dest_files=["res://.godot/imported/2017_chevrolet_corvette_grand_sport_convertible_18.png-66380122b0454c63942d5ea46e93f8d0.s3tc.ctex"]
+dest_files=["res://.godot/imported/2017_chevrolet_corvette_grand_sport_convertible_18.png-66380122b0454c63942d5ea46e93f8d0.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

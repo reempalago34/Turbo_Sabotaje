@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dyw31s07hni5b"
-path.s3tc="res://.godot/imported/bmw_m3_e46_4.png-08e377116d211a2ce29ab139446ad5a9.s3tc.ctex"
+path="res://.godot/imported/bmw_m3_e46_4.png-08e377116d211a2ce29ab139446ad5a9.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "de5e4924c58b1ad8cee188bf1d8b1116"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/bmw_m3_e46_4.png"
-dest_files=["res://.godot/imported/bmw_m3_e46_4.png-08e377116d211a2ce29ab139446ad5a9.s3tc.ctex"]
+dest_files=["res://.godot/imported/bmw_m3_e46_4.png-08e377116d211a2ce29ab139446ad5a9.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cj00j03l6xpxi"
-path.s3tc="res://.godot/imported/bmw_m4_modified_widebody_knitro_builds_2.png-772f6d251ddd0fa52f898f9b5395c72b.s3tc.ctex"
+path="res://.godot/imported/bmw_m4_modified_widebody_knitro_builds_2.png-772f6d251ddd0fa52f898f9b5395c72b.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "2d81d837c8763b629da44f699b753d00"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/bmw_m4_modified_widebody_knitro_builds_2.png"
-dest_files=["res://.godot/imported/bmw_m4_modified_widebody_knitro_builds_2.png-772f6d251ddd0fa52f898f9b5395c72b.s3tc.ctex"]
+dest_files=["res://.godot/imported/bmw_m4_modified_widebody_knitro_builds_2.png-772f6d251ddd0fa52f898f9b5395c72b.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
