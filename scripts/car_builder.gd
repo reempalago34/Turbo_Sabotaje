@@ -109,7 +109,7 @@ static func _load_model(d: CarData, with_shadow: bool) -> Node3D:
 		fit.name = "OriginalModelTransform"
 		car.add_child(fit)
 		fit.add_child(model)
-		_fit_model_to_game(model, fit)
+		_fit_model_to_game(model, fit, d.model_facing_yaw)
 	else:
 		inst.queue_free()
 		return null
@@ -121,7 +121,7 @@ static func _load_model(d: CarData, with_shadow: bool) -> Node3D:
 ## User-supplied GLBs use different units, origins and sometimes a different
 ## longitudinal axis. Fit their original meshes to the game's 4.5 m vehicle
 ## envelope without touching any surface material or texture.
-static func _fit_model_to_game(model: Node3D, fit: Node3D) -> void:
+static func _fit_model_to_game(model: Node3D, fit: Node3D, facing_yaw: float = PI) -> void:
 	var source_bounds: AABB = _model_bounds(model, Transform3D.IDENTITY)
 	var dims: Vector3 = source_bounds.size
 	var correction := Basis.IDENTITY
@@ -133,7 +133,7 @@ static func _fit_model_to_game(model: Node3D, fit: Node3D) -> void:
 		correction = Basis(Vector3.UP, -PI * 0.5)
 	# The converter used to bake this turn into the mesh. Keep it as a node
 	# transform so the GLB's source geometry and PBR materials remain untouched.
-	fit.basis = Basis(Vector3.UP, PI) * correction
+	fit.basis = Basis(Vector3.UP, facing_yaw) * correction
 	var bounds := _model_bounds(model, fit.transform)
 	var longest: float = maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
 	if longest < 0.00001:
