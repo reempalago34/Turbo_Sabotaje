@@ -111,6 +111,7 @@ var difficulty_buttons: Array[Button] = []
 
 # settings modal
 var settings_modal: Control = null
+var credits_modal: Control = null
 var sens_slider: HSlider = null
 var sens_value_label: Label = null
 var stat_bars: Array[ProgressBar] = []
@@ -828,6 +829,97 @@ func _build_settings_modal() -> void:
 	var close := _mk_button("CERRAR", 180, 44, 17)
 	close.pressed.connect(_close_settings)
 	v.add_child(close)
+	var credits := _mk_button("CRÉDITOS DE MODELOS 3D", 300, 44, 15)
+	credits.pressed.connect(_open_credits)
+	v.add_child(credits)
+	_build_credits_modal()
+
+func _open_credits() -> void:
+	_close_settings()
+	if credits_modal != null and is_instance_valid(credits_modal):
+		credits_modal.visible = true
+
+func _close_credits() -> void:
+	if credits_modal != null and is_instance_valid(credits_modal):
+		credits_modal.visible = false
+
+func _build_credits_modal() -> void:
+	credits_modal = Control.new()
+	credits_modal.name = "ModelCreditsModal"
+	_full_rect(credits_modal)
+	credits_modal.visible = false
+	$UI.add_child(credits_modal)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.05, 0.86)
+	_full_rect(dim)
+	credits_modal.add_child(dim)
+
+	var center := CenterContainer.new()
+	_full_rect(center)
+	credits_modal.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(640, 0)
+	var ps := StyleBoxFlat.new()
+	ps.bg_color = Color(0.08, 0.10, 0.14, 0.98)
+	ps.border_color = Color(0.3, 0.8, 1.0)
+	ps.set_border_width_all(3)
+	ps.set_corner_radius_all(12)
+	ps.set_content_margin_all(22)
+	panel.add_theme_stylebox_override("panel", ps)
+	center.add_child(panel)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 12)
+	panel.add_child(layout)
+	var title := _mk_label("CRÉDITOS DE MODELOS 3D", 28, Color(0.35, 0.85, 1.0))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(title)
+	layout.add_child(_mk_label("Autores, fichas de origen y licencias de los autos incluidos.", 14, Color(0.75, 0.81, 0.90)))
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(580, 360)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	scroll.add_child(list)
+
+	var credits: Array[Dictionary] = [
+		{"car":"Toyota Supra MK4", "author":"Ddiaz Design", "license":"CC BY-NC-SA 4.0", "url":"https://sketchfab.com/3d-models/1994-toyota-supra-sz-r-mk-iv-6d7c991bd14542de85ea31b6233b859d"},
+		{"car":"Mitsubishi Eclipse", "author":"Ddiaz Design", "license":"CC BY 4.0", "url":"https://sketchfab.com/3d-models/1995-mitsubishi-eclipse-robocar-fast-furious-277e17565771475fae51629d94ad85a1"},
+		{"car":"Mazda RX-8", "author":"Ddiaz Design", "license":"CC BY-NC-SA 4.0", "url":"https://sketchfab.com/3d-models/2006-mazda-rx-8-e8268b3c50e14d85b9e0570ffa4f2bb3"},
+		{"car":"Dodge Challenger SRT Hellcat LB★WORKS", "author":"Ddiaz Design", "license":"CC BY-NC-SA 4.0", "url":"https://sketchfab.com/3d-models/2015-dodge-challenger-srt-hellcat-lbworks-1d07da39e8fd4700a2d9a49949bcfd1e"},
+		{"car":"Corvette Grand Sport Convertible", "author":"Ddiaz Design", "license":"CC BY 4.0", "url":"https://sketchfab.com/3d-models/2017-chevrolet-corvette-grand-sport-convertible-afd6fe7ef9eb47d7b34bcbaf80474aee"},
+		{"car":"Hennessey Camaro ZL1", "author":"Ddiaz Design", "license":"CC BY-NC-SA 4.0", "url":"https://sketchfab.com/3d-models/2018-hennessey-the-exorcist-camaro-zl1-a0d1b13a7e3a4fdd9eea0bbec25c52ab"},
+		{"car":"Porsche 911 GT3 RSR", "author":"No Limits", "license":"CC BY 4.0", "url":"https://sketchfab.com/3d-models/2022-porche-911-gt3-rsr-6370209fd29e4752b53fea3dcceeea13"},
+		{"car":"BMW M3 E46", "author":"Márcio Meireles", "license":"CC BY 4.0", "url":"https://sketchfab.com/3d-models/bmw-m3-e46-f1b00ff37d504629b10031da32bc7497"},
+		{"car":"BMW M4 Widebody", "author":"knitro_builds", "license":"CC BY 4.0", "url":"https://sketchfab.com/3d-models/bmw-m4-modified-widebody-knitro-builds-6e325ec23a0f41c08366472b34b8f8c8"},
+		{"car":"Mercedes V8 Biturbo", "author":"Libau Media (@robinmikart)", "license":"CC BY 4.0", "url":"https://sketchfab.com/3d-models/cliffs-mercedes-v8-biturbo-f8c2e4a26fad4b139aa7b69d44b9b8b1"},
+		{"car":"Nissan GT-R R35 Nismo", "author":"DRIVER-FIRE", "license":"CC BY 4.0", "url":"https://sketchfab.com/3d-models/nissan-gtr-r35-nismo-3ada6685647f46d99f53e3d41251d2d4"},
+	]
+	for item in credits:
+		var entry := VBoxContainer.new()
+		entry.add_theme_constant_override("separation", 3)
+		list.add_child(entry)
+		entry.add_child(_mk_label("%s · %s" % [item.car, item.author], 16, Color(0.95, 0.92, 0.78)))
+		entry.add_child(_mk_label("Licencia: %s" % item.license, 12, Color(0.68, 0.75, 0.84)))
+		var link := LinkButton.new()
+		link.text = "Ver ficha del modelo en Sketchfab"
+		link.uri = item.url
+		link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		entry.add_child(link)
+
+	var pending := _mk_label("Mustang GT (paquete 32-mustang_gt.rar): el paquete no incluye metadatos de autor o licencia; crédito pendiente de identificar.", 13, Color(1.0, 0.76, 0.45))
+	pending.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(pending)
+	var note := _mk_label("Los modelos CC BY-NC-SA 4.0 tienen restricciones para uso comercial y sus adaptaciones deben conservar la licencia. Consulta cada ficha antes de distribuir el juego.", 12, Color(0.68, 0.75, 0.84))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(note)
+	var close := _mk_button("CERRAR", 180, 44, 17)
+	close.pressed.connect(_close_credits)
+	layout.add_child(close)
 
 func _sync_selection_ui() -> void:
 	var cats: Array[CarData] = CarData.catalog()
