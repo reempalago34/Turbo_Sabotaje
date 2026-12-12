@@ -25,6 +25,9 @@ var _shadow: MeshInstance3D = null
 var _shadow_mat: ShaderMaterial = null
 ## Current shadow fade (1 = fully opaque, 0 = invisible).
 var _shadow_alpha: float = 1.0
+var _dust_particles: CPUParticles3D = null
+var _spark_particles: CPUParticles3D = null
+var _spark_cooldown: float = 0.0
 ## The two wheel MultiMeshes, cached so the roll does not walk the tree.
 var _wheels: Array = []
 ## GLB-imported cars: one pivot Node3D per wheel (WHEEL_FL/FR/RL/RR), each
@@ -116,6 +119,58 @@ func attach_mesh(mesh: Node3D) -> void:
 			_wheels.append(mmi)
 	if _wheels.is_empty() and mesh != null:
 		_collect_glb_wheels(mesh)
+	_create_race_effects()
+
+func _create_race_effects() -> void:
+	_dust_particles = _make_particles("TireDust", Color(0.72, 0.61, 0.43, 0.32), 18, 0.7, false)
+	_dust_particles.position = Vector3(0.0, 0.43, 1.55)
+	var dust_process := ParticleProcessMaterial.new()
+	dust_process.direction = Vector3(0.0, 0.32, 1.0)
+	dust_process.spread = 28.0
+	dust_process.initial_velocity_min = 0.35
+	dust_process.initial_velocity_max = 1.25
+	dust_process.gravity = Vector3(0.0, 0.9, 0.0)
+	dust_process.scale_min = 0.45
+	dust_process.scale_max = 1.15
+	_dust_particles.process_material = dust_process
+	add_child(_dust_particles)
+
+	_spark_particles = _make_particles("CollisionSparks", Color(1.0, 0.62, 0.16, 0.96), 16, 0.32, true)
+	var spark_process := ParticleProcessMaterial.new()
+	spark_process.direction = Vector3(0.0, 1.0, 0.0)
+	spark_process.spread = 155.0
+	spark_process.initial_velocity_min = 5.0
+	spark_process.initial_velocity_max = 11.0
+	spark_process.gravity = Vector3(0.0, -10.0, 0.0)
+	spark_process.scale_min = 0.2
+	spark_process.scale_max = 0.45
+	_spark_particles.process_material = spark_process
+	add_child(_spark_particles)
+
+func _make_particles(effect_name: String, color: Color, count: int, life: float,
+		one_shot: bool) -> CPUParticles3D:
+	var particles := CPUParticles3D.new()
+	particles.name = effect_name
+	particles.amount = count
+	particles.lifetime = life
+	particles.one_shot = one_shot
+	particles.explosiveness = 1.0 if one_shot else 0.0
+	particles.emitting = false
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.42, 0.42)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.albedo_color = color
+	mat.emission_enabled = one_shot
+	if one_shot:
+		mat.emission = Color(1.0, 0.34, 0.05)
+		mat.emission_energy_multiplier = 2.2
+	quad.material = mat
+	particles.mesh = quad
+	return particles
 
 ## Imported GLB cars carry their wheels as meshes named WHEEL_FL_*, WHEEL_FR_*,
 ## WHEEL_RL_* and WHEEL_RR_*; tools/blender/convert_car.py writes those names,
@@ -174,8 +229,26 @@ func _walk_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
 ## mid-air, and the wheels roll with the forward speed.
 func _move(delta: float) -> void:
 	move_and_slide()
+	_emit_collision_sparks()
 	_update_shadow(delta)
 	_roll_wheels(delta)
+
+func _emit_collision_sparks() -> void:
+	if _spark_particles == null or _spark_cooldown > 0.0:
+		return
+	for i in get_slide_collision_count():
+		var collision := get_slide_collision(i)
+		var other := collision.get_collider()
+		if not other is RacerController or other == self:
+			continue
+		var relative_speed: float = velocity.distance_to((other as RacerController).velocity)
+		if relative_speed < 4.0:
+			continue
+		_spark_particles.global_position = collision.get_position() + Vector3.UP * 0.18
+		_spark_particles.restart()
+		_spark_particles.emitting = true
+		_spark_cooldown = 0.28
+		return
 
 ## Fades the contact shadow in and out instead of toggling it, so a small
 ## bump does not make the blob blink. The shadow is anchored to the car, so
@@ -310,6 +383,7 @@ func _tangent_at(off: float, L: float) -> Vector3:
 func _physics_process(delta: float) -> void:
 	if not _started or stats == null:
 		return
+	_spark_cooldown = maxf(_spark_cooldown - delta, 0.0)
 	_update_debuffs(delta)
 	if curve != null:
 		_update_progress()
@@ -397,6 +471,10 @@ func _drive(delta: float, throttle: float, steer: float, drifting: bool) -> void
 	var fwd: Vector3 = -global_transform.basis.z
 	var right: Vector3 = global_transform.basis.x
 	var fwd_speed: float = velocity.dot(fwd)
+	if _dust_particles != null:
+		var on_loose_surface: bool = _last_lateral > 8.0 and absf(fwd_speed) > 3.0
+		var tire_smoke: bool = drifting and absf(fwd_speed) > 14.0
+		_dust_particles.emitting = on_loose_surface or tire_smoke
 
 	if target > 0.0:
 		fwd_speed = move_toward(fwd_speed, target, stats.accel * speed_factor * delta)

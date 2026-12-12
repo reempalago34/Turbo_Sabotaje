@@ -299,16 +299,29 @@ func _spawn_oil(user) -> void:
 	# the owner never slips on the slick they just dropped (it spawns right
 	# behind their rear bumper, so it would otherwise trigger on themselves)
 	area.set_meta("user", user)
+	area.set_meta("consumed", false)
 	area.set_deferred("monitoring", true)
 	h.t = 0.0
 	h.active = true
 	_hazards.append(h)
 
 func _on_oil_body(body, area: Area3D) -> void:
-	if body is RacerController:
-		if body == area.get_meta("user", null):
-			return # own oil: no self-sabotage
-		(body as RacerController).apply_oil()
+	if not body is RacerController or body == area.get_meta("user", null):
+		return # own oil: no self-sabotage and does not consume the puddle
+	if bool(area.get_meta("consumed", false)):
+		return
+	var target := body as RacerController
+	if target.has_finished:
+		return
+	# Consume the puddle on its first real hit. Mark it before applying the
+	# effect so multiple body_entered callbacks in one physics frame cannot hit
+	# two cars with the same slick.
+	area.set_meta("consumed", true)
+	target.apply_oil()
+	for h in _pool_oil:
+		if h.node == area:
+			_deactivate(h)
+			return
 
 # --- EMP wave ----------------------------------------------------------
 func _spawn_emp(user) -> void:
